@@ -613,7 +613,7 @@ class _WatchNextCardState extends State<WatchNextCard> with TickerProviderStateM
                         Container(
                           decoration: BoxDecoration(
                             borderRadius: borderRadius,
-                            gradient: const LinearGradient(
+                            gradient: LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                               colors: hasPoster
