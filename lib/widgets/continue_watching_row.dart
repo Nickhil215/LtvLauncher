@@ -86,6 +86,8 @@ class ContinueWatchingRow extends StatelessWidget {
               posterArtUri: '',
             ));
           }
+          // Newest first, whether it came from Watch Next or a recent launch.
+          programs.sort((a, b) => b.lastEngagementTime.compareTo(a.lastEngagementTime));
         }
 
         if (programs.isEmpty) {
