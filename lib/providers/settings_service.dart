@@ -47,6 +47,11 @@ const String _screensaverAnimationStyleKey = "screensaver_animation_style";
 const String _timeBasedWallpaperEnabledKey = "time_based_wallpaper_enabled";
 const String _showInputsWidgetInStatusBarKey = "show_inputs_widget_in_status_bar";
 const String _showContinueWatchingKey = "show_continue_watching";
+const String kExpAmbient = "exp_ambient_glow";
+const String kExpHud = "exp_health_hud";
+const String kExpLive = "exp_live_backdrop";
+const String kExpSmartSaver = "exp_smart_screensaver";
+const String kExpSmartOrder = "exp_smart_order";
 const String _continueWatchingCardSizeKey = "continue_watching_card_size";
 const String _continueWatchingMaxItemsKey = "continue_watching_max_items";
 const String _continueWatchingShowProgressKey = "continue_watching_show_progress";
@@ -501,6 +506,15 @@ class SettingsService extends ChangeNotifier {
   Future<void> setShowInputsWidgetInStatusBar(bool show) async {
     await _sharedPreferences.setBool(_showInputsWidgetInStatusBarKey, show);
     _showInputsWidgetInStatusBar = show;
+    notifyListeners();
+  }
+
+  /// On/off switches for the optional visual and smart features. [def] is the value
+  /// before the user has touched the switch.
+  bool experience(String key, {required bool def}) => _sharedPreferences.getBool(key) ?? def;
+
+  Future<void> setExperience(String key, bool value) async {
+    await _sharedPreferences.setBool(key, value);
     notifyListeners();
   }
 

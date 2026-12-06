@@ -33,6 +33,7 @@ void main() {
 
   setUp(() {
     mockSettingsService = MockSettingsService();
+    when(mockSettingsService.experience(argThat(isA<String>()), def: argThat(isA<bool>(), named: 'def'))).thenReturn(false); // new optional features stay off in these tests
     mockTvInputsService = MockTvInputsService();
     mockNotificationsService = MockNotificationsService();
     mockWeatherService = MockWeatherService();
@@ -127,6 +128,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final mockSettingsService2 = MockSettingsService();
+    when(mockSettingsService2.experience(argThat(isA<String>()), def: argThat(isA<bool>(), named: 'def'))).thenReturn(false);
     setupSettingsDefaults(mockSettingsService2);
     when(mockSettingsService2.showInputsWidgetInStatusBar).thenReturn(false);
 

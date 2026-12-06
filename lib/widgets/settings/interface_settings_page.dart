@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'experience_settings_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flauncher/l10n/app_localizations.dart';
 import 'focusable_settings_tile.dart';
@@ -54,6 +55,11 @@ class InterfaceSettingsPage extends StatelessWidget {
                   leading: const Icon(Icons.play_circle_outline),
                   title: Text(localizations.continueWatching, style: Theme.of(context).textTheme.bodyMedium),
                   onPressed: () => Navigator.of(context).pushNamed(ContinueWatchingSettingsPage.routeName),
+                ),
+                FocusableSettingsTile(
+                  leading: const Icon(Icons.auto_awesome_outlined),
+                  title: Text('Experience', style: Theme.of(context).textTheme.bodyMedium),
+                  onPressed: () => Navigator.of(context).pushNamed(ExperienceSettingsPage.routeName),
                 ),
                 FocusableSettingsTile(
                   leading: const Icon(Icons.crop_square),

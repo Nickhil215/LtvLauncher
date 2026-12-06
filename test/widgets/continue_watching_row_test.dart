@@ -68,6 +68,7 @@ void main() {
 
   setUp(() {
     settingsService = MockSettingsService();
+    when(settingsService.experience(argThat(isA<String>()), def: argThat(isA<bool>(), named: 'def'))).thenReturn(false); // new optional features stay off in these tests
     watchNextService = MockWatchNextService();
     appsService = MockAppsService();
 

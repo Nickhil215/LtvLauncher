@@ -262,6 +262,50 @@ class FLauncherChannel {
     }
   }
 
+  Future<Map<dynamic, dynamic>?> getSystemHealth() async {
+    try {
+      return await _methodChannel.invokeMethod<Map<dynamic, dynamic>>("getSystemHealth");
+    } catch (e) {
+      _logError('getSystemHealth', e);
+      return null;
+    }
+  }
+
+  Future<int> cleanMemory() async {
+    try {
+      return await _methodChannel.invokeMethod<int>("cleanMemory") ?? 0;
+    } catch (e) {
+      _logError('cleanMemory', e);
+      return 0;
+    }
+  }
+
+  Future<int> getMusicVolume() async {
+    try {
+      return await _methodChannel.invokeMethod<int>("getMusicVolume") ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Future<void> setMusicVolume(int percent) async {
+    try {
+      await _methodChannel.invokeMethod("setMusicVolume", {"percent": percent});
+    } catch (e) {
+      _logError('setMusicVolume', e);
+    }
+  }
+
+  Future<List<Map<dynamic, dynamic>>> getUsageStats(int days) async {
+    try {
+      final list = await _methodChannel.invokeMethod<List<dynamic>>("getUsageStats", {"days": days});
+      return list?.cast<Map<dynamic, dynamic>>() ?? [];
+    } catch (e) {
+      _logError('getUsageStats', e);
+      return [];
+    }
+  }
+
   Future<Uint8List?> loadImage(String uri) async {
     try {
       return await _methodChannel.invokeMethod<Uint8List>("loadImage", {"uri": uri});

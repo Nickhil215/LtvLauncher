@@ -32,6 +32,8 @@ import 'package:flauncher/providers/tv_inputs_service.dart';
 import 'package:flauncher/providers/notifications_service.dart';
 import 'package:flauncher/providers/watch_next_service.dart';
 import 'package:flauncher/providers/weather_service.dart';
+import 'package:flauncher/providers/ambient_service.dart';
+import 'package:flauncher/providers/health_service.dart';
 import 'package:flauncher/providers/backup_service.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -106,6 +108,9 @@ Future<void> main() async {
 
   runApp(MultiProvider(
       providers: [
+        Provider<FLauncherChannel>.value(value: fLauncherChannel),
+        ChangeNotifierProvider(create: (_) => AmbientService()),
+        ChangeNotifierProvider(create: (_) => HealthService(fLauncherChannel)),
         Provider<BackupService>(
           create: (_) => BackupService(fLauncherDatabase, sharedPreferences),
         ),

@@ -1,3 +1,4 @@
+import 'package:flauncher/widgets/health_hud.dart';
 import 'package:flauncher/widgets/settings/settings_panel.dart';
 import 'package:flauncher/widgets/settings/inputs_panel.dart';
 import 'package:flauncher/widgets/settings/notifications_panel.dart';
@@ -209,6 +210,7 @@ class FocusAwareAppBarState extends State<FocusAwareAppBar>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  const HealthHud(),
                   Consumer<WeatherService>(
                     builder: (context, weatherService, _) {
                       return Selector<SettingsService, bool>(

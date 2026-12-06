@@ -20,16 +20,63 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flauncher/providers/settings_service.dart';
+import 'package:flauncher/providers/watch_next_service.dart';
 import 'package:flauncher/widgets/date_time_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 
+/// How much to darken the screensaver: a dark room at night should not get a bright clock.
+double nightDim(DateTime now) {
+  final h = now.hour;
+  if (h >= 23 || h < 6) return 0.55;
+  if (h >= 21 || h < 7) return 0.25;
+  return 0.0;
+}
+
+/// Adds the night dimming and an "Up next" line to whichever screensaver style is active.
+class _SmartSaver extends StatelessWidget {
+  final Widget child;
+  const _SmartSaver({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = context.select<SettingsService, bool>((s) => s.experience(kExpSmartSaver, def: true));
+    if (!enabled) return child;
+    final upNext = context.select<WatchNextService, String?>(
+        (w) => w.programs.isEmpty ? null : w.programs.first.title);
+    final dim = nightDim(DateTime.now());
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        child,
+        if (upNext != null && upNext.trim().isNotEmpty)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 56,
+            child: Center(
+              child: Text(
+                'Up next  ·  ${upNext.trim()}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium!.copyWith(color: Colors.white54),
+              ),
+            ),
+          ),
+        if (dim > 0) IgnorePointer(child: ColoredBox(color: Colors.black.withOpacity(dim))),
+      ],
+    );
+  }
+}
+
 class AlternativeLauncherView extends StatelessWidget {
   const AlternativeLauncherView({super.key});
 
   @override
-  Widget build(BuildContext context) => Selector<SettingsService, (String, String, String, String)>(
+  Widget build(BuildContext context) => _SmartSaver(child: _style(context));
+
+  Widget _style(BuildContext context) => Selector<SettingsService, (String, String, String, String)>(
     selector: (_, service) => (
       service.timeFormat,
       service.dateFormat,

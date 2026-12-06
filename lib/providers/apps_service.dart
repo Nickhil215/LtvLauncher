@@ -258,12 +258,12 @@ class AppsService extends ChangeNotifier {
     // Only cache apps that are not hidden
     final visibleApps =
         _applications.values.where((app) => !app.hidden).toList();
-    final pool = Pool(10);
+    // Start after the first frames and keep the pool small: on a 2 GB device this work
+    // competed with drawing the home screen. Banners load when their tile is built.
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    final pool = Pool(3);
     for (var app in visibleApps) {
-      // Don't await, let it run in background with concurrency limit
       pool.withResource(() => getAppIcon(app.packageName));
-      // Also cache banner if it's likely to be needed soon
-      pool.withResource(() => getAppBanner(app.packageName));
     }
   }
 

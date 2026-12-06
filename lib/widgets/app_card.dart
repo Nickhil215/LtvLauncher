@@ -16,6 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'package:flauncher/widgets/optional_provider.dart';
+import 'package:flauncher/providers/ambient_service.dart';
 import 'dart:async';
 
 import 'package:flauncher/actions.dart';
@@ -312,6 +314,11 @@ class _AppCardState extends State<AppCard> with TickerProviderStateMixin {
                                   onLongPress: () => _onLongPress(context, LogicalKeyboardKey.enter),
                                   onFocusChange: (focused) {
                                     if (!focused) return;
+                                    final apps = _appsService;
+                                    if (apps != null) {
+                                      final pkg = widget.application.packageName;
+                                      context.maybeRead<AmbientService>()?.focusApp(pkg, () => apps.getAppIcon(pkg));
+                                    }
                                     Scrollable.ensureVisible(
                                       context,
                                       alignment: 0.5,

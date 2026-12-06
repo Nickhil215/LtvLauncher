@@ -16,6 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'package:flauncher/widgets/settings/experience_settings_page.dart';
+import 'package:flauncher/widgets/settings/usage_insights_page.dart';
 import 'package:flauncher/widgets/side_panel_dialog.dart';
 import 'package:flauncher/widgets/settings/applications_panel_page.dart';
 import 'package:flauncher/widgets/settings/launcher_sections_panel_page.dart';
@@ -163,6 +165,10 @@ class _SettingsPanelState extends State<SettingsPanel> {
                       return _FastPageRoute(builder: (_) => const DisplaySettingsPage());
                     case NotificationsSettingsPage.routeName:
                       return _FastPageRoute(builder: (_) => const NotificationsSettingsPage());
+                    case ExperienceSettingsPage.routeName:
+                      return _FastPageRoute(builder: (_) => const ExperienceSettingsPage());
+                    case UsageInsightsPage.routeName:
+                      return _FastPageRoute(builder: (_) => const UsageInsightsPage());
                     case ContinueWatchingSettingsPage.routeName:
                       return _FastPageRoute(builder: (_) => const ContinueWatchingSettingsPage());
                     case ContinueWatchingCardSizePage.routeName:

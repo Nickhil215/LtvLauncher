@@ -28,6 +28,7 @@ void main() {
   setUp(() {
     mockAppsService = MockAppsService();
     mockSettingsService = MockSettingsService();
+    when(mockSettingsService.experience(argThat(isA<String>()), def: argThat(isA<bool>(), named: 'def'))).thenReturn(false); // new optional features stay off in these tests
 
     mockApp = fakeApp(packageName: "test.app.package", name: "Test App");
     mockCategory = fakeCategory();

@@ -17,6 +17,8 @@
  */
 
 
+import 'package:flauncher/widgets/ambient_glow.dart';
+import 'package:flauncher/widgets/live_backdrop.dart';
 import 'package:flauncher/actions.dart';
 import 'package:flauncher/custom_traversal_policy.dart';
 import 'package:flauncher/providers/apps_service.dart';
@@ -66,6 +68,8 @@ class _FLauncherState extends State<FLauncher> {
               ),
             ),
           ),
+          const AmbientGlow(),
+          const LiveBackdrop(),
           Consumer<LauncherState>(
             builder: (_, state, child) => Visibility(
               child: child!,

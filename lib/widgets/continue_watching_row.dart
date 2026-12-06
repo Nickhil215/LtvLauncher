@@ -1,3 +1,6 @@
+import 'package:flauncher/widgets/optional_provider.dart';
+import 'package:flauncher/providers/ambient_service.dart';
+import 'package:flauncher/models/watch_next_ranking.dart';
 import 'package:flauncher/models/watch_next_program.dart';
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/providers/settings_service.dart';
@@ -88,6 +91,9 @@ class ContinueWatchingRow extends StatelessWidget {
           }
           // Newest first, whether it came from Watch Next or a recent launch.
           programs.sort((a, b) => b.lastEngagementTime.compareTo(a.lastEngagementTime));
+        }
+        if (settingsService.experience(kExpSmartOrder, def: true)) {
+          programs = rankForTimeOfDay(programs, DateTime.now());
         }
 
         if (programs.isEmpty) {
@@ -286,6 +292,8 @@ class _WatchNextCardState extends State<WatchNextCard> with TickerProviderStateM
   void _onFocusChange() {
     setState(() {});
     if (_focusNode.hasFocus) {
+      final pkg = widget.program.packageName;
+      context.maybeRead<AmbientService>()?.focusApp(pkg, () => widget.appsService.getAppIcon(pkg));
       Scrollable.ensureVisible(
         context,
         alignment: 0.5,

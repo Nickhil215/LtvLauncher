@@ -228,6 +228,18 @@ public class MainActivity extends FlutterActivity {
                     }
                 }
                 case "getWatchNextPrograms" -> replyAsync(result, this::getWatchNextPrograms);
+                case "getSystemHealth" -> replyAsync(result, this::getSystemHealth);
+                case "cleanMemory" -> replyAsync(result, this::cleanMemory);
+                case "getMusicVolume" -> result.success(getMusicVolumePercent());
+                case "setMusicVolume" -> {
+                    Number pct = call.argument("percent");
+                    if (pct != null) setMusicVolumePercent(pct.intValue());
+                    result.success(null);
+                }
+                case "getUsageStats" -> {
+                    Number days = call.argument("days");
+                    replyAsync(result, () -> getUsageStats(days == null ? 7 : days.intValue()));
+                }
                 case "loadImage" -> {
                     String imageUri = call.argument("uri");
                     replyAsync(result, () -> loadImage(imageUri));
@@ -1449,6 +1461,87 @@ public class MainActivity extends FlutterActivity {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /** CPU temperature (best effort: the thermal files may be unreadable) and RAM, cheap enough to poll. */
+    private Map<String, Object> getSystemHealth() {
+        Map<String, Object> m = new HashMap<>();
+        double temp = -1;
+        for (int i = 0; i < 4 && temp < 0; i++) {
+            try (java.io.BufferedReader r = new java.io.BufferedReader(
+                    new java.io.FileReader("/sys/class/thermal/thermal_zone" + i + "/temp"))) {
+                String line = r.readLine();
+                if (line != null) {
+                    double v = Double.parseDouble(line.trim());
+                    if (v > 1000) v /= 1000.0;
+                    if (v > 0 && v < 150) temp = v;
+                }
+            } catch (Exception ignored) { }
+        }
+        android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+        android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+        am.getMemoryInfo(mi);
+        m.put("tempC", temp);
+        m.put("freeMb", (int) (mi.availMem / 1048576L));
+        m.put("totalMb", (int) (mi.totalMem / 1048576L));
+        return m;
+    }
+
+    /** Asks Android to drop cached background processes. Returns the MB freed (approximate). */
+    private int cleanMemory() {
+        android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+        android.app.ActivityManager.MemoryInfo before = new android.app.ActivityManager.MemoryInfo();
+        am.getMemoryInfo(before);
+        PackageManager pm = getPackageManager();
+        for (android.content.pm.ApplicationInfo ai : pm.getInstalledApplications(0)) {
+            if (!ai.packageName.equals(getPackageName())) {
+                am.killBackgroundProcesses(ai.packageName);
+            }
+        }
+        try { Thread.sleep(600); } catch (InterruptedException ignored) { }
+        android.app.ActivityManager.MemoryInfo after = new android.app.ActivityManager.MemoryInfo();
+        am.getMemoryInfo(after);
+        return (int) Math.max(0, (after.availMem - before.availMem) / 1048576L);
+    }
+
+    private int getMusicVolumePercent() {
+        android.media.AudioManager a = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        int max = a.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
+        return max <= 0 ? 0 : Math.round(100f * a.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) / max);
+    }
+
+    private void setMusicVolumePercent(int percent) {
+        android.media.AudioManager a = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        int max = a.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
+        a.setStreamVolume(android.media.AudioManager.STREAM_MUSIC,
+                Math.max(0, Math.min(max, Math.round(max * percent / 100f))), 0);
+    }
+
+    /** Foreground minutes per app over the last [days] days, largest first. Needs usage access. */
+    private List<Map<String, Object>> getUsageStats(int days) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        if (!checkUsageStatsPermission()) return out;
+        android.app.usage.UsageStatsManager usm =
+                (android.app.usage.UsageStatsManager) getSystemService(Context.USAGE_STATS_SERVICE);
+        long end = System.currentTimeMillis();
+        long start = end - days * 86400000L;
+        Map<String, Long> totals = new HashMap<>();
+        for (android.app.usage.UsageStats u : usm.queryUsageStats(android.app.usage.UsageStatsManager.INTERVAL_BEST, start, end)) {
+            long t = u.getTotalTimeInForeground();
+            if (t > 0) totals.merge(u.getPackageName(), t, Long::sum);
+        }
+        List<Map.Entry<String, Long>> entries = new ArrayList<>(totals.entrySet());
+        entries.sort((x, y) -> Long.compare(y.getValue(), x.getValue()));
+        PackageManager pm = getPackageManager();
+        for (Map.Entry<String, Long> e : entries) {
+            if (out.size() >= 12) break;
+            if (pm.getLaunchIntentForPackage(e.getKey()) == null) continue;
+            Map<String, Object> row = new HashMap<>();
+            row.put("package", e.getKey());
+            row.put("minutes", (int) (e.getValue() / 60000L));
+            out.add(row);
+        }
+        return out;
     }
 
     private boolean checkWatchNextPermission() {
