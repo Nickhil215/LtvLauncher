@@ -322,6 +322,8 @@ class _WatchNextCardState extends State<WatchNextCard> with TickerProviderStateM
     final String themes = context.select<SettingsService, String>((s) => s.themes);
     final String accentColorHex = context.select<SettingsService, String>((s) => s.accentColorHex);
     final bool appHighlightAnimationEnabled = context.select<SettingsService, bool>((s) => s.appHighlightAnimationEnabled);
+    final bool hasPoster = widget.program.posterArtUri.startsWith('http');
+    final double iconSize = widget.program.id < 0 ? 56 : 40;
     final bool hideHighlightOutlineOnHomescreen = context.select<SettingsService, bool>((s) => s.hideHighlightOutlineOnHomescreen);
     final bool appSelectorTransitionAnimationEnabled = context.select<SettingsService, bool>((s) => s.appSelectorTransitionAnimationEnabled);
     final String cardSize = context.select<SettingsService, String>((s) => s.continueWatchingCardSize);
@@ -599,6 +601,14 @@ class _WatchNextCardState extends State<WatchNextCard> with TickerProviderStateM
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
+                        if (hasPoster)
+                          Image.network(
+                            widget.program.posterArtUri,
+                            fit: BoxFit.cover,
+                            cacheWidth: 480,
+                            filterQuality: FilterQuality.low,
+                            errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF0E0F10)),
+                          ),
                         // Card surface with subtle dark gradient and border
                         Container(
                           decoration: BoxDecoration(
@@ -606,10 +616,9 @@ class _WatchNextCardState extends State<WatchNextCard> with TickerProviderStateM
                             gradient: const LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
-                              colors: [
-                                Color(0xFF141517),
-                                Color(0xFF090A0B),
-                              ],
+                              colors: hasPoster
+                                  ? [const Color(0x59000000), const Color(0xE6000000)]
+                                  : [const Color(0xFF141517), const Color(0xFF090A0B)],
                             ),
                             border: Border.all(
                               color: shouldHighlight ? Colors.transparent : Colors.white.withOpacity(0.06),
@@ -625,14 +634,14 @@ class _WatchNextCardState extends State<WatchNextCard> with TickerProviderStateM
                                 children: [
                                   if (_appIconBytes != null)
                                     Container(
-                                      width: 40,
-                                      height: 40,
+                                      width: iconSize,
+                                      height: iconSize,
                                       margin: const EdgeInsets.only(right: 8),
                                       child: ClipRRect(
                                         borderRadius: BorderRadius.circular(8),
                                         child: Image.memory(
                                           _appIconBytes!,
-                                          cacheWidth: (40 * MediaQuery.devicePixelRatioOf(context)).ceil(),
+                                          cacheWidth: (iconSize * MediaQuery.devicePixelRatioOf(context)).ceil(),
                                           fit: BoxFit.contain,
                                           filterQuality: FilterQuality.low,
                                         ),
