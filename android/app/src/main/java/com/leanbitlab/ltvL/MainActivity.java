@@ -1478,6 +1478,7 @@ public class MainActivity extends FlutterActivity {
                 }
             } catch (Exception ignored) { }
         }
+        if (temp < 0) temp = thermalServiceTemp();
         android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
         android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
         am.getMemoryInfo(mi);
@@ -1485,6 +1486,42 @@ public class MainActivity extends FlutterActivity {
         m.put("freeMb", (int) (mi.availMem / 1048576L));
         m.put("totalMb", (int) (mi.totalMem / 1048576L));
         return m;
+    }
+
+    private double lastThermalTemp = -1;
+    private long lastThermalAt = 0;
+
+    /**
+     * Apps cannot read /sys/class/thermal, but the thermal service reports the same numbers
+     * and may be queried by an app holding android.permission.DUMP (granted once over adb).
+     * The answer is cached for 20 s so polling stays cheap.
+     */
+    private double thermalServiceTemp() {
+        long now = System.currentTimeMillis();
+        if (now - lastThermalAt < 20000) return lastThermalTemp;
+        lastThermalAt = now;
+        lastThermalTemp = -1;
+        if (checkSelfPermission("android.permission.DUMP") != PackageManager.PERMISSION_GRANTED) return -1;
+        Process p = null;
+        try {
+            p = new ProcessBuilder("dumpsys", "thermalservice").redirectErrorStream(true).start();
+            java.util.regex.Pattern pat = java.util.regex.Pattern.compile("mValue=([0-9.]+).*mName=(cpu|gpu)_thermal");
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()))) {
+                String line;
+                int n = 0;
+                while ((line = r.readLine()) != null && n++ < 120) {
+                    java.util.regex.Matcher m = pat.matcher(line);
+                    if (m.find()) {
+                        double v = Double.parseDouble(m.group(1));
+                        if (v > 0 && v < 150) { lastThermalTemp = v; break; }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (p != null) p.destroy();
+        }
+        return lastThermalTemp;
     }
 
     /** Asks Android to drop cached background processes. Returns the MB freed (approximate). */
