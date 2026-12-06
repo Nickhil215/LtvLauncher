@@ -46,6 +46,14 @@ class ContinueWatchingRow extends StatelessWidget {
             })
             .toList();
 
+        // At most 5 entries per app, so one busy app cannot fill the whole row.
+        final perApp = <String, int>{};
+        programs = programs.where((p) {
+          final n = (perApp[p.packageName] ?? 0) + 1;
+          perApp[p.packageName] = n;
+          return n <= 5;
+        }).toList();
+
         final maxItems = settingsService.continueWatchingMaxItems;
         if (maxItems > 0 && programs.length > maxItems) {
           programs = programs.sublist(0, maxItems);
@@ -213,6 +221,7 @@ class _WatchNextCardState extends State<WatchNextCard> with TickerProviderStateM
   late final FocusNode _focusNode;
   bool _clicked = false;
   Uint8List? _appIconBytes;
+  Uint8List? _posterBytes;
   late final AnimationController _animation = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1200),
@@ -246,12 +255,22 @@ class _WatchNextCardState extends State<WatchNextCard> with TickerProviderStateM
   }
 
   Future<void> _loadAppIcon() async {
+    _loadPoster();
     try {
       final bytes = await widget.appsService.getAppIcon(widget.program.packageName);
       if (mounted && bytes.isNotEmpty) {
         setState(() => _appIconBytes = bytes);
       }
     } catch (_) {}
+  }
+
+  Future<void> _loadPoster() async {
+    final uri = widget.program.posterArtUri;
+    if (uri.isEmpty || uri.startsWith('http')) return;
+    final bytes = await widget.appsService.loadImage(uri);
+    if (mounted && bytes != null && bytes.isNotEmpty) {
+      setState(() => _posterBytes = bytes);
+    }
   }
 
   @override
@@ -322,7 +341,7 @@ class _WatchNextCardState extends State<WatchNextCard> with TickerProviderStateM
     final String themes = context.select<SettingsService, String>((s) => s.themes);
     final String accentColorHex = context.select<SettingsService, String>((s) => s.accentColorHex);
     final bool appHighlightAnimationEnabled = context.select<SettingsService, bool>((s) => s.appHighlightAnimationEnabled);
-    final bool hasPoster = widget.program.posterArtUri.startsWith('http');
+    final bool hasPoster = widget.program.posterArtUri.startsWith('http') || _posterBytes != null;
     final double iconSize = widget.program.id < 0 ? 56 : 40;
     final bool hideHighlightOutlineOnHomescreen = context.select<SettingsService, bool>((s) => s.hideHighlightOutlineOnHomescreen);
     final bool appSelectorTransitionAnimationEnabled = context.select<SettingsService, bool>((s) => s.appSelectorTransitionAnimationEnabled);
@@ -602,13 +621,16 @@ class _WatchNextCardState extends State<WatchNextCard> with TickerProviderStateM
                       fit: StackFit.expand,
                       children: [
                         if (hasPoster)
-                          Image.network(
-                            widget.program.posterArtUri,
-                            fit: BoxFit.cover,
-                            cacheWidth: 480,
-                            filterQuality: FilterQuality.low,
-                            errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF0E0F10)),
-                          ),
+                          (_posterBytes != null
+                              ? Image.memory(_posterBytes!,
+                                  fit: BoxFit.cover, cacheWidth: 480, filterQuality: FilterQuality.low)
+                              : Image.network(
+                                  widget.program.posterArtUri,
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 480,
+                                  filterQuality: FilterQuality.low,
+                                  errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF0E0F10)),
+                                )),
                         // Card surface with subtle dark gradient and border
                         Container(
                           decoration: BoxDecoration(

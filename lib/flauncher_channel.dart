@@ -262,6 +262,15 @@ class FLauncherChannel {
     }
   }
 
+  Future<Uint8List?> loadImage(String uri) async {
+    try {
+      return await _methodChannel.invokeMethod<Uint8List>("loadImage", {"uri": uri});
+    } catch (e) {
+      _logError('loadImage', e);
+      return null;
+    }
+  }
+
   Future<bool> launchWatchNextProgram(String intentUri) async {
     try {
       final bool success = await _methodChannel.invokeMethod("launchWatchNextProgram", {"intentUri": intentUri});

@@ -659,6 +659,8 @@ class AppsService extends ChangeNotifier {
 
   App? getApp(String packageName) => _applications[packageName];
 
+  Future<Uint8List?> loadImage(String uri) => _fLauncherChannel.loadImage(uri);
+
   Future<Uint8List> getAppIcon(String packageName) async {
     if (_iconCache.containsKey(packageName)) {
       return _iconCache[packageName]!;

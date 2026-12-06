@@ -228,6 +228,10 @@ public class MainActivity extends FlutterActivity {
                     }
                 }
                 case "getWatchNextPrograms" -> replyAsync(result, this::getWatchNextPrograms);
+                case "loadImage" -> {
+                    String imageUri = call.argument("uri");
+                    replyAsync(result, () -> loadImage(imageUri));
+                }
                 case "deleteWatchNextProgram" -> {
                     Number id = call.argument("id");
                     if (id != null) {
@@ -1427,6 +1431,24 @@ public class MainActivity extends FlutterActivity {
             return tryStartActivity(intent);
         } catch (Exception ignored) {}
         return false;
+    }
+
+    /** Reads a content:// / android.resource:// / file:// image (e.g. Watch Next artwork) into bytes. */
+    private byte[] loadImage(String uriString) {
+        if (uriString == null || uriString.isEmpty()) return null;
+        try (java.io.InputStream in = getContentResolver().openInputStream(Uri.parse(uriString))) {
+            if (in == null) return null;
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+                if (out.size() > 3 * 1024 * 1024) return null;
+            }
+            return out.toByteArray();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private boolean checkWatchNextPermission() {
