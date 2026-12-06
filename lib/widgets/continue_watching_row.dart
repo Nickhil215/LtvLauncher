@@ -28,15 +28,13 @@ class ContinueWatchingRow extends StatelessWidget {
 
     return Consumer2<WatchNextService, AppsService>(
       builder: (context, watchNextService, appsService, _) {
-        if (!watchNextService.hasPermission) {
-          return const SizedBox.shrink();
-        }
-
         final hiddenProgramIds = settingsService.hiddenWatchNextProgramIds;
         final hiddenPackages = settingsService.hiddenWatchNextPackages;
         final hideThreshold = settingsService.continueWatchingHideThreshold;
 
-        List<WatchNextProgram> programs = watchNextService.programs
+        List<WatchNextProgram> programs = (watchNextService.hasPermission
+                ? watchNextService.programs
+                : const <WatchNextProgram>[])
             .where((p) =>
                 !hiddenProgramIds.contains(p.id.toString()) &&
                 !hiddenPackages.contains(p.packageName) &&
@@ -51,6 +49,35 @@ class ContinueWatchingRow extends StatelessWidget {
         final maxItems = settingsService.continueWatchingMaxItems;
         if (maxItems > 0 && programs.length > maxItems) {
           programs = programs.sublist(0, maxItems);
+        }
+
+        // Most apps never publish to Android TV's Watch Next list, so also
+        // show the apps the user launched recently (works for every app).
+        final int limit = maxItems > 0 ? maxItems : 12;
+        if (programs.length < limit) {
+          final shown = programs.map((p) => p.packageName).toSet();
+          final recent = appsService.applications
+              .where((a) =>
+                  a.lastLaunchedAt != null &&
+                  !a.hidden &&
+                  !shown.contains(a.packageName) &&
+                  !hiddenPackages.contains(a.packageName))
+              .toList()
+            ..sort((a, b) => b.lastLaunchedAt!.compareTo(a.lastLaunchedAt!));
+          for (final a in recent.take(limit - programs.length)) {
+            programs.add(WatchNextProgram(
+              id: -(a.packageName.hashCode.abs() + 1),
+              packageName: a.packageName,
+              title: a.name,
+              description: '',
+              watchNextType: 0,
+              lastEngagementTime: a.lastLaunchedAt!.millisecondsSinceEpoch,
+              playbackPosition: 0,
+              duration: 0,
+              intentUri: '',
+              posterArtUri: '',
+            ));
+          }
         }
 
         if (programs.isEmpty) {
@@ -262,7 +289,12 @@ class _WatchNextCardState extends State<WatchNextCard> with TickerProviderStateM
       setState(() => _clicked = true);
       Future.delayed(const Duration(milliseconds: 150), () {
         if (!mounted) return;
-        widget.watchNextService.launch(widget.program);
+        final app = widget.appsService.getApp(widget.program.packageName);
+        if (widget.program.id < 0 && app != null) {
+          widget.appsService.launchApp(app);
+        } else {
+          widget.watchNextService.launch(widget.program);
+        }
         Future.delayed(const Duration(milliseconds: 500), () {
           if (mounted) {
             setState(() => _clicked = false);
@@ -593,14 +625,14 @@ class _WatchNextCardState extends State<WatchNextCard> with TickerProviderStateM
                                 children: [
                                   if (_appIconBytes != null)
                                     Container(
-                                      width: 24,
-                                      height: 24,
+                                      width: 40,
+                                      height: 40,
                                       margin: const EdgeInsets.only(right: 8),
                                       child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(5),
+                                        borderRadius: BorderRadius.circular(8),
                                         child: Image.memory(
                                           _appIconBytes!,
-                                          cacheWidth: (24 * MediaQuery.devicePixelRatioOf(context)).ceil(),
+                                          cacheWidth: (40 * MediaQuery.devicePixelRatioOf(context)).ceil(),
                                           fit: BoxFit.contain,
                                           filterQuality: FilterQuality.low,
                                         ),
