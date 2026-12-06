@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flauncher/widgets/optional_provider.dart';
 import 'package:flauncher/providers/ambient_service.dart';
 import 'package:flauncher/models/watch_next_ranking.dart';
@@ -226,6 +228,20 @@ class WatchNextCard extends StatefulWidget {
 }
 
 class _WatchNextCardState extends State<WatchNextCard> with TickerProviderStateMixin {
+  Timer? _settleTimer;
+
+  /// Pulses the focus outline, then lets it rest. An endless pulse redraws the whole screen
+  /// 60 times a second, which cost about 75% CPU (and constant heat) on the projector.
+  void _pulse() {
+    _animation.repeat(reverse: true);
+    _settleTimer?.cancel();
+    _settleTimer = Timer(const Duration(seconds: 6), () {
+      if (mounted && _animation.isAnimating) {
+        _animation.animateTo(1.0, duration: const Duration(milliseconds: 300));
+      }
+    });
+  }
+
   late final FocusNode _focusNode;
   bool _clicked = false;
   Uint8List? _appIconBytes;
@@ -308,6 +324,7 @@ class _WatchNextCardState extends State<WatchNextCard> with TickerProviderStateM
     FocusManager.instance.removeHighlightModeListener(_focusHighlightModeChanged);
     _focusNode.removeListener(_onFocusChange);
     _focusNode.dispose();
+    _settleTimer?.cancel();
     _animation.dispose();
     _bumpController.dispose();
     super.dispose();
@@ -489,7 +506,7 @@ class _WatchNextCardState extends State<WatchNextCard> with TickerProviderStateM
         );
       } else if (appHighlightAnimationEnabled) {
         if (!_animation.isAnimating) {
-          _animation.repeat(reverse: true);
+          _pulse();
         }
         highlightWidget = AnimatedBuilder(
           animation: _animation,

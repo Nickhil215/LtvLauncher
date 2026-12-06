@@ -68,6 +68,20 @@ class AppCard extends StatefulWidget
 }
 
 class _AppCardState extends State<AppCard> with TickerProviderStateMixin {
+  Timer? _settleTimer;
+
+  /// Pulses the focus outline, then lets it rest. An endless pulse redraws the whole screen
+  /// 60 times a second, which cost about 75% CPU (and constant heat) on the projector.
+  void _pulse() {
+    _animation.repeat(reverse: true);
+    _settleTimer?.cancel();
+    _settleTimer = Timer(const Duration(seconds: 6), () {
+      if (mounted && _animation.isAnimating) {
+        _animation.animateTo(1.0, duration: const Duration(milliseconds: 300));
+      }
+    });
+  }
+
   bool _moving = false;
   bool _clicked = false;
   late FocusNode _focusNode;
@@ -153,6 +167,7 @@ class _AppCardState extends State<AppCard> with TickerProviderStateMixin {
       _appsService!.removeListener(_onAppsServiceChanged);
     }
     FocusManager.instance.removeHighlightModeListener(_focusHighlightModeChanged);
+    _settleTimer?.cancel();
     _animation.dispose();
     _bumpController.dispose();
     _focusNode.dispose();
@@ -407,7 +422,7 @@ class _AppCardState extends State<AppCard> with TickerProviderStateMixin {
                                     }
                                     if (animationEnabled) {
                                       if (!_animation.isAnimating) {
-                                        _animation.repeat(reverse: true);
+                                        _pulse();
                                       }
                                       return AnimatedBuilder(
                                         animation: _animation,
