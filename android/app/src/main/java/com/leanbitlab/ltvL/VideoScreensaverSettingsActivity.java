@@ -53,7 +53,7 @@ public class VideoScreensaverSettingsActivity extends Activity {
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
                 String value = position == 0 ? "" : files.get(position - 1).getName();
                 prefs(VideoScreensaverSettingsActivity.this)
-                        .edit().putString(VideoScreensaverService.PREF_CHOICE, value).apply();
+                        .edit().putString(VideoPlayerController.K_CHOICE, value).apply();
                 updateHeader();
             }
         });
@@ -75,7 +75,7 @@ public class VideoScreensaverSettingsActivity extends Activity {
 
     private void load() {
         files.clear();
-        files.addAll(VideoScreensaverService.listVideos(this));
+        files.addAll(VideoPlayerController.listVideos(this));
 
         labels.clear();
         labels.add("Play all videos (loop playlist)");
@@ -84,7 +84,7 @@ public class VideoScreensaverSettingsActivity extends Activity {
         listView.setAdapter(new ArrayAdapter<>(
                 this, android.R.layout.simple_list_item_single_choice, labels));
 
-        String saved = prefs(this).getString(VideoScreensaverService.PREF_CHOICE, "");
+        String saved = prefs(this).getString(VideoPlayerController.K_CHOICE, "");
         int checked = 0;
         for (int i = 0; i < files.size(); i++) {
             if (files.get(i).getName().equals(saved)) checked = i + 1;
@@ -96,7 +96,7 @@ public class VideoScreensaverSettingsActivity extends Activity {
     }
 
     private void updateHeader() {
-        String saved = prefs(this).getString(VideoScreensaverService.PREF_CHOICE, "");
+        String saved = prefs(this).getString(VideoPlayerController.K_CHOICE, "");
         header.setText(files.isEmpty()
                 ? "No videos found. Put .mp4 files in Movies/Screensaver."
                 : "Choose what the screensaver plays");
@@ -108,6 +108,6 @@ public class VideoScreensaverSettingsActivity extends Activity {
     }
 
     static SharedPreferences prefs(android.content.Context c) {
-        return c.getSharedPreferences(VideoScreensaverService.PREFS, MODE_PRIVATE);
+        return c.getSharedPreferences(VideoPlayerController.PREFS, MODE_PRIVATE);
     }
 }

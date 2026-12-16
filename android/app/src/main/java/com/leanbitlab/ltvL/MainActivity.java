@@ -194,6 +194,40 @@ public class MainActivity extends FlutterActivity {
                         result.error("INVALID_ARGUMENT", "Missing brightness", null);
                     }
                 }
+                case "videoSsGetState" -> replyAsync(result, () -> VideoScreensaverBridge.getState(this));
+                case "videoSsSet" -> {
+                    String key = call.argument("key");
+                    Object value = call.argument("value");
+                    try {
+                        VideoScreensaverBridge.set(this, key, value);
+                        result.success(null);
+                    } catch (IllegalArgumentException e) {
+                        result.error("INVALID_ARGUMENT", e.getMessage(), null);
+                    }
+                }
+                case "videoSsHasStoragePermission" -> result.success(hasVideoStoragePermission());
+                case "videoSsRequestStoragePermission" -> requestVideoStoragePermission(result);
+                case "videoSsListDeviceVideos" -> replyAsync(result, () -> VideoScreensaverBridge.listDeviceVideos(this));
+                case "videoSsImport" -> {
+                    Number id = call.argument("id");
+                    if (id == null) {
+                        result.error("INVALID_ARGUMENT", "Missing id", null);
+                    } else {
+                        replyAsync(result, () -> VideoScreensaverBridge.importVideo(this, id.longValue()));
+                    }
+                }
+                case "videoSsDownload" -> {
+                    String url = call.argument("url");
+                    if (url == null) {
+                        result.error("INVALID_ARGUMENT", "Missing url", null);
+                    } else {
+                        replyAsync(result, () -> VideoScreensaverBridge.downloadVideo(this, url));
+                    }
+                }
+                case "videoSsDelete" -> {
+                    String name = call.argument("name");
+                    replyAsync(result, () -> VideoScreensaverBridge.deleteVideo(this, name));
+                }
                 case "openDefaultLauncherSettings" -> result.success(openDefaultLauncherSettings());
                 case "openWifiSettings" -> result.success(openWifiSettings());
                 case "openVpnSettings" -> result.success(openVpnSettings());
@@ -1619,9 +1653,36 @@ public class MainActivity extends FlutterActivity {
         return false;
     }
 
+    private static final int REQ_VIDEO_STORAGE = 1003;
+    private MethodChannel.Result pendingVideoStorageResult;
+
+    private boolean hasVideoStoragePermission() {
+        return Build.VERSION.SDK_INT < 23
+                || checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void requestVideoStoragePermission(MethodChannel.Result result) {
+        if (hasVideoStoragePermission()) {
+            result.success(true);
+            return;
+        }
+        if (pendingVideoStorageResult != null) {
+            result.error("BUSY", "A permission request is already open", null);
+            return;
+        }
+        pendingVideoStorageResult = result;
+        requestPermissions(new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE}, REQ_VIDEO_STORAGE);
+    }
+
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_VIDEO_STORAGE && pendingVideoStorageResult != null) {
+            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            pendingVideoStorageResult.success(granted);
+            pendingVideoStorageResult = null;
+        }
         if (requestCode == 1002) {
             if (pendingPermissionResult != null) {
                 boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
