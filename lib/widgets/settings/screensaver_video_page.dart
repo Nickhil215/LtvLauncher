@@ -62,7 +62,9 @@ class _ScreensaverVideoPageState extends State<ScreensaverVideoPage> {
   }
 
   Future<void> _set(String key, Object value) async {
-    setState(() => _state = {...?_state, key: value});
+    // The native option is "use_in_clock"; the state map returned by the platform calls it "useInClock".
+    final String stateKey = key == 'use_in_clock' ? 'useInClock' : key;
+    setState(() => _state = {...?_state, stateKey: value});
     try {
       await _channel.invokeMethod<void>('videoSsSet', {'key': key, 'value': value});
     } on PlatformException catch (e) {

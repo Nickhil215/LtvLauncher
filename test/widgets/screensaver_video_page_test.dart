@@ -47,6 +47,19 @@ void main() {
     expect(find.text('Remove thunderstorm.mp4'), findsNothing);
   });
 
+  testWidgets('the clock replacement switch flips when pressed and saves the option', (tester) async {
+    await pumpPage(tester);
+
+    expect(tester.widget<Switch>(find.byType(Switch).first).value, isFalse);
+
+    await tester.tap(find.text('Play videos instead of the clock'));
+    await tester.pump();
+
+    expect(tester.widget<Switch>(find.byType(Switch).first).value, isTrue);
+    final saved = calls.where((c) => c.method == 'videoSsSet').toList();
+    expect(saved.single.arguments, {'key': 'use_in_clock', 'value': true});
+  });
+
   testWidgets('choosing a video saves it as the one to loop', (tester) async {
     await pumpPage(tester);
 
