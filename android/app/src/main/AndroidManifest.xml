@@ -105,6 +105,12 @@
                 android:resource="@xml/screensaver" />
         </service>
 
+        <activity
+            android:name=".VideoScreensaverSettingsActivity"
+            android:exported="true"
+            android:label="Video screensaver"
+            android:theme="@android:style/Theme.DeviceDefault" />
+
         <service
             android:name=".VideoScreensaverService"
             android:exported="true"

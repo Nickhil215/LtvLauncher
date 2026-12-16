@@ -26,6 +26,9 @@ import java.util.Locale;
 public class VideoScreensaverService extends DreamService {
     private static final String[] EXTENSIONS = {".mp4", ".mkv", ".webm", ".mov", ".m4v", ".3gp"};
 
+    static final String PREFS = "video_screensaver";
+    static final String PREF_CHOICE = "choice"; // "" = play all, otherwise a file name
+
     private FrameLayout container;
     private VideoView videoView;
     private List<File> videos = new ArrayList<>();
@@ -43,7 +46,17 @@ public class VideoScreensaverService extends DreamService {
         container.setBackgroundColor(Color.BLACK);
         setContentView(container);
 
-        videos = findVideos();
+        videos = listVideos(this);
+        String choice = getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_CHOICE, "");
+        if (!choice.isEmpty()) {
+            for (File f : videos) {
+                if (f.getName().equals(choice)) {
+                    // A single video loops forever (setLooping in onPrepared).
+                    videos = new ArrayList<>(Collections.singletonList(f));
+                    break;
+                }
+            }
+        }
         if (videos.isEmpty()) {
             // Nothing to play: leave a black screen rather than crashing.
             return;
@@ -126,9 +139,9 @@ public class VideoScreensaverService extends DreamService {
         super.onDetachedFromWindow();
     }
 
-    private List<File> findVideos() {
+    static List<File> listVideos(android.content.Context ctx) {
         List<File> dirs = new ArrayList<>();
-        File appDir = getExternalFilesDir(null);
+        File appDir = ctx.getExternalFilesDir(null);
         if (appDir != null) dirs.add(new File(appDir, "screensaver"));
         dirs.add(new File(Environment.getExternalStorageDirectory(), "Movies/Screensaver"));
 
