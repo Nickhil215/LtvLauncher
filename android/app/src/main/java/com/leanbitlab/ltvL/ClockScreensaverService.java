@@ -30,6 +30,7 @@ import java.util.Random;
 
 public class ClockScreensaverService extends DreamService {
     private FrameLayout container;
+    private VideoPlayerController videoPlayer;
     private Handler handler;
     private Runnable updateTimeRunnable;
     private Runnable moveClockRunnable;
@@ -129,6 +130,17 @@ public class ClockScreensaverService extends DreamService {
         container = new FrameLayout(this);
         container.setBackgroundColor(Color.BLACK);
         setContentView(container);
+
+        // The launcher's Display settings can switch this screensaver from the
+        // clock to the user's videos. With no videos the clock is shown instead.
+        if (VideoPlayerController.prefs(this).getBoolean(VideoPlayerController.K_IN_CLOCK, false)) {
+            videoPlayer = new VideoPlayerController(this, container);
+            if (videoPlayer.start()) {
+                setScreenBright(true);
+                return;
+            }
+            videoPlayer = null;
+        }
 
         handler = new Handler(Looper.getMainLooper());
         random = new Random();
@@ -624,6 +636,11 @@ public class ClockScreensaverService extends DreamService {
     @Override
     public void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+
+        if (videoPlayer != null) {
+            videoPlayer.stop();
+            videoPlayer = null;
+        }
 
         if (isBounceRunning) {
             isBounceRunning = false;
