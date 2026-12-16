@@ -61,6 +61,7 @@ public class VideoScreensaverService extends DreamService {
             public void onPrepared(MediaPlayer mp) {
                 mp.setVolume(0f, 0f); // screensaver stays silent
                 mp.setLooping(videos.size() == 1);
+                fillScreen(mp.getVideoWidth(), mp.getVideoHeight());
             }
         });
         videoView.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
@@ -84,6 +85,25 @@ public class VideoScreensaverService extends DreamService {
 
         index = 0;
         play(videos.get(0));
+    }
+
+    /**
+     * Center-crop: size the VideoView to the video's aspect ratio so that it
+     * covers the whole screen; the parent clips whatever overflows.
+     */
+    private void fillScreen(int videoW, int videoH) {
+        if (videoView == null || videoW <= 0 || videoH <= 0) return;
+        int screenW = container.getWidth();
+        int screenH = container.getHeight();
+        if (screenW <= 0 || screenH <= 0) {
+            android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+            screenW = m.widthPixels;
+            screenH = m.heightPixels;
+        }
+        float scale = Math.max((float) screenW / videoW, (float) screenH / videoH);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                Math.round(videoW * scale), Math.round(videoH * scale), Gravity.CENTER);
+        videoView.setLayoutParams(lp);
     }
 
     private void playNext() {
